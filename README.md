@@ -55,12 +55,12 @@ sh tools/deploy.sh root@<掌机IP>
 
 ```
 /mnt/mmc/Roms/APPS/
-  MoonlightRGDS.sh          # 前端菜单入口（带 muOS 的 HELP/ICON/GRID 头）
+  MoonlightRGDS.sh          # 前端菜单入口
+  Imgs/MoonlightRGDS.png    # 前端菜单图标（名字必须和 .sh 一致）
   MoonlightRGDS/
     moonlight-rgds          # 主程序
     mpv/bin/mpv             # 带 rkmpp 的 mpv
     mpv/lib/                # mpv 的运行库
-    glyph/moonlight.png     # 图标
     config.conf             # 首次运行后生成
 ```
 
