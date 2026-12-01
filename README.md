@@ -141,8 +141,10 @@ icon/             图标与设计稿
 
 ## 已知限制
 
+- **性能上限**：目前只有 **1280×720 @ 60fps、码率 ≤ 10 Mbps** 能稳定流畅。再往上（更高分辨率、更高码率、或 60fps 下超过 10Mbps）会开始丢帧、进入 buffering，RK3568 的硬解和 1GB 内存扛不住更高码率。想更稳就从 10 Mbps 往下调。
+- **没有右摇杆**：RG DS Plus 只有左摇杆，没有右摇杆。当前把 `ABS_RX` 当作左摇杆的纵向轴使用，因此只能玩不需要右摇杆视角的独立游戏、2D 游戏、平台跳跃。3D 动作/射击等需要右摇杆转视角的游戏无法正常操作。
 - **手柄**：依赖 PC 侧 ViGEmBus；Sunshine 没装时日志每分钟报一次 `ViGEmBus is not installed or running`。
-- **视频**：走 `rkmpp-copy`（copy-back），不是零拷贝；`dmabuf-wayland` 在这台设备的 mpv 包上初始化失败。720p60 稳定，1080p 未验证。
+- **视频**：走 `rkmpp-copy`（copy-back），不是零拷贝；`dmabuf-wayland` 在这台设备的 mpv 包上初始化失败。
 - **触摸**：需要 udev 把触摸绑到 `DSI-2` 并重启 Weston，否则 Weston 会把触摸算到上屏，被全屏 mpv 吃掉。
 - **编码**：只实现了 H.264；HEVC / AV1 / HDR 未做。
 - **Steam 数据**：没有做成就/时长副屏，串流不同步 Steam 账号。
