@@ -1,0 +1,18 @@
+# 构建产物
+build/
+*.o
+*.a
+*.so
+
+# 本地部署包（mpv 二进制太大，不入库）
+package/
+package_flat/
+
+# 第三方构建中间产物
+third_party/*/build/
+third_party/build/
+third_party/**/build/
+
+# 编辑器/系统
+.DS_Store
+*.swp

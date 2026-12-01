@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Moonlight RG DS Plus — 连接设置</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root{
+    --bg:#0a0e13; --panel:#111821; --panel2:#0d1319; --line:#1e2a36;
+    --text:#e8eef4; --muted:#7b8b9a; --dim:#4a5a68;
+    --accent:#3ddc84; --accent-dim:#1f6b45;
+    --amber:#f5b942; --red:#f2616b; --blue:#5aa7f0;
+  }
+  body{ width:1024px; height:1536px; background:var(--bg); color:var(--text);
+        font-family:"PingFang SC","Noto Sans SC",sans-serif; overflow:hidden; }
+  .screen{ width:1024px; height:768px; position:relative; }
+  .screen + .screen{ border-top:2px solid #1a232d; }
+
+  /* ---------- 上屏 ---------- */
+  #top{ background:radial-gradient(120% 90% at 50% 0%, #12202b 0%, #0a0e13 60%); }
+  #top .brand{ position:absolute; left:56px; top:52px; }
+  #top .brand h1{ font-size:44px; letter-spacing:2px; font-weight:800; }
+  #top .brand h1 span{ color:var(--accent); }
+  #top .brand p{ margin-top:8px; font-size:14px; color:var(--muted); letter-spacing:3px; }
+  #top .host{ position:absolute; left:56px; top:250px; width:600px;
+              background:var(--panel); border:1px solid var(--line); border-radius:12px;
+              padding:26px 28px; }
+  #top .host .row1{ display:flex; align-items:center; gap:12px; }
+  #top .dot{ width:10px; height:10px; border-radius:50%; background:var(--accent);
+             box-shadow:0 0 10px var(--accent); }
+  #top .host .ip{ font-size:26px; font-weight:700; font-family:ui-monospace,Menlo,monospace; }
+  #top .host .tag{ margin-left:auto; font-size:12px; color:var(--accent);
+                   border:1px solid var(--accent-dim); background:#0f2a1e;
+                   padding:4px 10px; border-radius:99px; }
+  #top .host .meta{ margin-top:14px; display:flex; gap:28px; font-size:13px; color:var(--muted); }
+  #top .host .meta > div{ white-space:nowrap; }
+  #top .host .meta b{ display:block; color:var(--text); font-size:15px; font-weight:600; margin-top:4px; }
+  #top .steps{ position:absolute; left:56px; right:56px; top:470px; display:flex; gap:16px; }
+  #top .step{ flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  #top .step .n{ font-size:11px; color:var(--accent); letter-spacing:1px; }
+  #top .step .t{ margin-top:8px; font-size:14px; font-weight:600; }
+  #top .step .d{ margin-top:5px; font-size:11px; color:var(--muted); }
+  #top .hint{ position:absolute; left:56px; bottom:56px; font-size:13px; color:var(--dim); }
+  #top .pin{ position:absolute; right:56px; top:250px; width:280px; text-align:center;
+             background:var(--panel2); border:1px dashed #2a3a48; border-radius:12px; padding:24px; }
+  #top .pin .label{ font-size:12px; color:var(--muted); letter-spacing:2px; }
+  #top .pin .code{ margin-top:12px; font-size:32px; letter-spacing:6px; white-space:nowrap; font-weight:800;
+                   color:var(--dim); font-family:ui-monospace,Menlo,monospace; }
+  #top .pin .sub{ margin-top:6px; font-size:11px; color:var(--dim); }
+
+  /* ---------- 下屏 ---------- */
+  #bottom{ background:#0a0e13; display:flex; }
+  .rail{ width:72px; height:768px; background:#080c10; border-right:1px solid var(--line);
+         display:flex; flex-direction:column; align-items:center; padding-top:22px; }
+  .rail .logo{ width:34px; height:34px; border-radius:9px; background:var(--accent);
+               color:#04120a; font-weight:900; font-size:18px; display:flex;
+               align-items:center; justify-content:center; margin-bottom:30px; }
+  .rail .item{ width:56px; height:64px; border-radius:10px; display:flex; flex-direction:column;
+               align-items:center; justify-content:center; gap:6px; color:var(--dim);
+               font-size:11px; margin-bottom:10px; }
+  .rail .item.on{ background:#101a22; color:var(--accent); box-shadow:inset 3px 0 0 var(--accent); }
+  .rail .item svg{ width:22px; height:22px; }
+  .rail .exit{ margin-top:auto; margin-bottom:20px; color:var(--dim); font-size:11px; }
+  .rail .exit svg{ width:20px; height:20px; display:block; margin:0 auto 4px; }
+
+  .content{ flex:1; padding:34px 44px 0 44px; }
+  .content h2{ font-size:24px; font-weight:700; }
+  .content .sub{ margin-top:6px; font-size:12px; color:var(--muted); letter-spacing:1px; }
+
+  .form{ margin-top:24px; }
+  .field{ display:flex; align-items:center; height:62px; border-bottom:1px solid #16202a; }
+  .field .k{ width:150px; font-size:14px; color:var(--muted); }
+  .field .v{ flex:1; font-size:17px; font-weight:600; display:flex; align-items:center; gap:10px; }
+  .field .v.mono{ font-family:ui-monospace,Menlo,monospace; font-size:18px; }
+  .field .v .unit{ font-size:12px; color:var(--dim); font-weight:400; }
+  .field.sel{ background:linear-gradient(90deg,#101b22,transparent); }
+  .field.sel::before{ content:""; position:absolute; }
+  .caret{ width:2px; height:20px; background:var(--accent); animation:none; }
+  .chev{ color:var(--dim); font-size:18px; }
+  .segs{ display:flex; gap:8px; }
+  .seg{ padding:6px 12px; border-radius:7px; background:#0f1620; border:1px solid #1c2833;
+        font-size:13px; color:var(--muted); font-weight:500; }
+  .seg.on{ background:#102a1e; border-color:var(--accent-dim); color:var(--accent); }
+  .toggle{ width:46px; height:26px; border-radius:99px; background:var(--accent);
+           position:relative; }
+  .toggle::after{ content:""; position:absolute; right:3px; top:3px; width:20px; height:20px;
+                  border-radius:50%; background:#04120a; }
+
+  .actions{ display:flex; gap:14px; margin-top:26px; }
+  .btn{ height:52px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+        gap:10px; font-size:16px; font-weight:700; }
+  .btn.primary{ flex:2; background:var(--accent); color:#04120a; }
+  .btn.ghost{ flex:1; background:#101821; border:1px solid #1e2a36; color:var(--muted); }
+
+  .footer{ position:absolute; left:72px; right:0; bottom:0; height:52px;
+           background:#070a0d; border-top:1px solid var(--line);
+           display:flex; align-items:center; justify-content:center; gap:34px;
+           font-size:12px; color:var(--muted); }
+  .key{ display:inline-flex; align-items:center; gap:7px; }
+  .kbd{ min-width:22px; height:22px; padding:0 6px; border-radius:5px; background:#1a2530;
+        border:1px solid #27343f; color:#cfdae3; font-size:11px; font-weight:700;
+        display:inline-flex; align-items:center; justify-content:center; }
+</style>
+</head>
+<body>
+
+<!-- 上屏 -->
+<section class="screen" id="top">
+  <div class="brand">
+    <h1>MOON<span>LIGHT</span></h1>
+    <p>RG DS PLUS · 串流客户端</p>
+  </div>
+
+  <div class="host">
+    <div class="row1">
+      <span class="dot"></span>
+      <span class="ip">192.168.1.42</span>
+      <span class="tag">在线</span>
+    </div>
+    <div class="meta">
+      <div>Sunshine<b>v7.1.0</b></div>
+      <div>应用<b>Steam Big Picture</b></div>
+      <div>上次连接<b>2 小时前</b></div>
+    </div>
+  </div>
+
+  <div class="pin">
+    <div class="label">配对 PIN</div>
+    <div class="code">— — — —</div>
+    <div class="sub">已配对，无需重新输入</div>
+  </div>
+
+  <div class="steps">
+    <div class="step"><div class="n">01</div><div class="t">PC 打开 Sunshine</div><div class="d">确认 Web UI 可访问</div></div>
+    <div class="step"><div class="n">02</div><div class="t">同一局域网</div><div class="d">推荐 5GHz WiFi</div></div>
+    <div class="step"><div class="n">03</div><div class="t">开始串流</div><div class="d">自动启动 Steam 大屏</div></div>
+  </div>
+  <div class="hint">上屏显示主机状态 · 下屏完成设置</div>
+</section>
+
+<!-- 下屏 -->
+<section class="screen" id="bottom">
+  <nav class="rail">
+    <div class="logo">M</div>
+    <div class="item on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 15H4a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11 4.1V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 20 11h.1a2 2 0 1 1 0 4H20a1.7 1.7 0 0 0-.6 0z"/></svg>
+      <span>设置</span>
+    </div>
+    <div class="item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l5-6 4 3 4-7 5 5"/><path d="M3 21h18"/></svg>
+      <span>性能</span>
+    </div>
+    <div class="item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+      <span>我的</span>
+    </div>
+    <div class="exit">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      退出
+    </div>
+  </nav>
+
+  <div class="content">
+    <h2>连接设置</h2>
+    <div class="sub">SUNSHINE · 局域网串流</div>
+
+    <div class="form">
+      <div class="field sel">
+        <div class="k">主机地址</div>
+        <div class="v mono">192.168.1.42<span class="caret"></span></div>
+        <div class="chev">›</div>
+      </div>
+      <div class="field">
+        <div class="k">端口</div>
+        <div class="v mono">47989 <span class="unit">默认</span></div>
+        <div class="chev">›</div>
+      </div>
+      <div class="field">
+        <div class="k">应用</div>
+        <div class="v">Steam Big Picture <span class="unit">applist</span></div>
+        <div class="chev">›</div>
+      </div>
+      <div class="field">
+        <div class="k">分辨率</div>
+        <div class="v">
+          <div class="segs">
+            <span class="seg on">1280×720</span>
+            <span class="seg">1920×1080</span>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <div class="k">帧率</div>
+        <div class="v">
+          <div class="segs">
+            <span class="seg">30</span>
+            <span class="seg on">60</span>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <div class="k">码率</div>
+        <div class="v">
+          <div class="segs">
+            <span class="seg">10</span>
+            <span class="seg on">20</span>
+            <span class="seg">30</span>
+            <span class="seg">50</span>
+            <span class="unit" style="align-self:center">Mbps</span>
+          </div>
+        </div>
+      </div>
+      <div class="field" style="border-bottom:none">
+        <div class="k">音频</div>
+        <div class="v"><div class="toggle"></div><span class="unit" style="margin-left:10px">48kHz 立体声</span></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <div class="btn primary">开始串流</div>
+      <div class="btn ghost">重新配对</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="key"><span class="kbd">A</span>选择</span>
+    <span class="key"><span class="kbd">B</span>返回</span>
+    <span class="key"><span class="kbd">Y</span>配对</span>
+    <span class="key"><span class="kbd">START</span>退出</span>
+  </div>
+</section>
+
+</body>
+</html>
