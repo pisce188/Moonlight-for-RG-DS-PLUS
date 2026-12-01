@@ -33,6 +33,10 @@ Anbernic RG DS Plus 是一台翻盖双屏掌机：RK3568、两块 4.3 英寸 102
 - 同一局域网，建议 5GHz
 - **PC 上安装 [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases)**：Sunshine 靠它创建虚拟 Xbox 手柄，没装时手柄事件全部被丢弃
 
+## 下载
+
+不想自己编译的话，直接从 [Releases](https://github.com/pisce188/Moonlight-for-RG-DS-PLUS/releases) 下载 `moonlight-rgds-v0.3.0.tar.gz`（约 25MB，含 mpv 运行库），解压后把 `MoonlightRGDS.sh`、`Imgs/`、`MoonlightRGDS/` 一起放到掌机 `/mnt/mmc/Roms/APPS/` 即可。
+
 ## 快速开始
 
 ### 1. Sunshine 侧
