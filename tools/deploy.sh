@@ -6,6 +6,8 @@ DEST=/mnt/mmc/Roms/APPS/MoonlightRGDS
 
 ssh "$DEV" "mount -o remount,rw /mnt/mmc 2>/dev/null || true; mkdir -p $DEST"
 scp -r package/* "$DEV:$DEST/"
+ssh "$DEV" "mkdir -p $DEST/glyph"
+scp icon/moonlight-icon-512.png "$DEV:$DEST/glyph/moonlight.png"
 ssh "$DEV" "chmod +x $DEST/moonlight-rgds $DEST/MoonlightRGDS.sh $DEST/mpv/bin/mpv 2>/dev/null || true"
 echo "deployed -> $DEST"
 
