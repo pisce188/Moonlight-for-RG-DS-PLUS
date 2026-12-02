@@ -78,6 +78,7 @@ struct App {
 
   bool stickActive = false;
   short stickRx = 0, stickRy = 0;
+  View settingsLast = V_SETTINGS;  // 设置标签里最后停留的子页
 
   // 性能页采样（1Hz，60 点）
   std::deque<float> fpsHist, brHist;
@@ -287,7 +288,7 @@ static void updateStick(App& a, int x, int y) {
   short rx = 0, ry = 0;
   if (d > lim * 0.10f) {
     rx = (short)(dx / lim * 32767.0f);
-    ry = (short)(dy / lim * 32767.0f);
+    ry = (short)(-dy / lim * 32767.0f);
   }
   a.stickRx = rx;
   a.stickRy = ry;
@@ -897,9 +898,19 @@ static void hitTest(App& a, int x, int y) {
   // 全局侧栏：任何页面都能切标签 / 退出
   if (x >= 0 && x < 72) {
     int idx = (y - 140 + 48) / 96;
-    if (idx == 0) { a.view = V_SETTINGS; a.dirty = true; }
-    else if (idx == 1) { a.view = V_PERF; a.dirty = true; }
-    else if (idx == 2) { a.view = V_ABOUT; a.dirty = true; }
+    if (idx == 0) {
+      a.view = a.settingsLast;
+      if (a.view == V_KEYPAD_HOST || a.view == V_KEYPAD_PORT) a.view = V_SETTINGS;
+      a.dirty = true;
+    } else if (idx == 1) {
+      if (a.view != V_PERF && a.view != V_ABOUT) a.settingsLast = a.view;
+      a.view = V_PERF;
+      a.dirty = true;
+    } else if (idx == 2) {
+      if (a.view != V_PERF && a.view != V_ABOUT) a.settingsLast = a.view;
+      a.view = V_ABOUT;
+      a.dirty = true;
+    }
     else if (idx == 3) {
       if (gs::streamState() == 1 || gs::streamState() == 2) gs::stopStream();
       a.running = false;
