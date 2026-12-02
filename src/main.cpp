@@ -43,6 +43,8 @@ struct Screen {
 
 enum JobState { JOB_IDLE = 0, JOB_RUNNING, JOB_OK, JOB_FAIL };
 
+static bool gFakeStream = false;  // dump 时伪造串流态，只为看 UI
+
 struct App {
   Config cfg;
   Probe probe;
@@ -298,7 +300,9 @@ static void drawStick(App& a, Ui& u) {
   u.circle(cx, cy, R, C_LINE);
   int tx = cx + (int)((float)a.stickRx / 32767.0f * (R * 0.55f));
   int ty = cy + (int)((float)a.stickRy / 32767.0f * (R * 0.55f));
-  u.disc(tx, ty, 26, C_ACCENT, a.stickActive ? 220 : 120);
+  u.disc(tx, ty, 28, C_BG, 160);
+  u.disc(tx, ty, 24, C_ACCENT, a.stickActive ? 230 : 140);
+  u.circle(tx, ty, 24, C_ACCENT);
   u.text(cx - 30, cy + R + 8, "右摇杆", 12, C_DIM);
 }
 
@@ -338,7 +342,7 @@ static void drawApps(App& a, Screen& s) {
     }
   }
 
-  if (gs::streamState() == 2) {
+  if (gs::streamState() == 2 || gFakeStream) {
     u.roundFill(kBtnStop, 12, C_CARD_HI, C_ACCENT);
     u.textCentered(kBtnStop, "断开串流", 20, C_TEXT);
     drawStick(a, u);
@@ -1172,6 +1176,13 @@ int main(int argc, char** argv) {
       for (int i = 0; i < 60; ++i) a.fpsHist.push_back(57 + (i % 7) - 3);
       for (int i = 0; i < 60; ++i) a.brHist.push_back(21 + (i % 5) * 0.6f);
       a.curFps = 59; a.minFps = 48; a.curMbps = 22.4f;
+    } else if (dv && !std::strcmp(dv, "apps")) {
+      a.view = V_APPS;
+      gFakeStream = true;
+      a.appList.push_back({0, "Steam Big Picture"});
+      a.appList.push_back({1, "Desktop"});
+      a.stickRx = 14000; a.stickRy = -7000;
+      a.stickActive = true;
     }
     drawTop(a, a.top);
     dumpRm(a.top, "/tmp/dump_top.ppm");
