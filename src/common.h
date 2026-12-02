@@ -34,6 +34,7 @@ struct Config {
   int fps = 60;
   int bitrateMbps = 20;    // 10 / 20 / 30 / 50
   bool audio = true;
+  bool swapAB = false;  // A/B、X/Y 互换
   bool paired = false;   // 已成功配对（持久化，避免重复配对）
   int volume = 80;       // 软件音量 0..100
 

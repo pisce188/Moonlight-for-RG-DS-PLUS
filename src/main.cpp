@@ -30,7 +30,7 @@ static volatile sig_atomic_t g_sig = 0;
 static void onSig(int) { g_sig = 1; }
 
 enum Focus {
-  F_HOST = 0, F_PORT, F_RES, F_FPS, F_BITRATE, F_AUDIO, F_APP, F_CONNECT, F_PAIR, F_COUNT
+  F_HOST = 0, F_PORT, F_RES, F_FPS, F_BITRATE, F_AUDIO, F_SWAP, F_APP, F_CONNECT, F_PAIR, F_COUNT
 };
 enum View { V_SETTINGS = 0, V_KEYPAD_HOST, V_KEYPAD_PORT, V_PAIRING, V_APPS, V_PERF, V_ABOUT };
 
@@ -78,6 +78,7 @@ struct App {
 
   bool stickActive = false;
   short stickRx = 0, stickRy = 0;
+  float stickAnchorX = 0, stickAnchorY = 0;
   View settingsLast = V_SETTINGS;  // 设置标签里最后停留的子页
 
   // 性能页采样（1Hz，60 点）
@@ -122,7 +123,7 @@ static void drawSidebar(App& a, Screen& s, int active) {
 }
 
 // ---------- 设置列表 ----------
-static SDL_Rect itemRect(int i) { return SDL_Rect{104, 140 + i * 68, 872, 64}; }
+static SDL_Rect itemRect(int i) { return SDL_Rect{104, 136 + i * 60, 872, 56}; }
 static const SDL_Rect kBtnStart{104, 628, 560, 56};
 static const SDL_Rect kBtnStop{104, 640, 300, 60};
 // 虚拟右摇杆：串流中显示在下屏右下角，触摸拖动映射到 RX/RY
@@ -281,12 +282,14 @@ static void drawPairing(App& a, Screen& s) {
 
 // ---------- 虚拟右摇杆 ----------
 static void updateStick(App& a, int x, int y) {
-  float dx = (float)(x - kStickCx), dy = (float)(y - kStickCy);
+  // 以按下点为锚点算相对位移，避免按下瞬间跳变
+  float dx = (float)(x - (int)a.stickAnchorX);
+  float dy = (float)(y - (int)a.stickAnchorY) * 0.82f;  // 纵向降灵敏度
   float d = std::sqrt(dx * dx + dy * dy);
-  const float lim = kStickR * 0.86f;
+  const float lim = kStickR * 0.80f;
   if (d > lim) { dx *= lim / d; dy *= lim / d; d = lim; }
   short rx = 0, ry = 0;
-  if (d > lim * 0.10f) {
+  if (d > lim * 0.14f) {  // 稍大死区，减少误触
     rx = (short)(dx / lim * 32767.0f);
     ry = (short)(dy / lim * 32767.0f);
   }
@@ -299,8 +302,10 @@ static void drawStick(App& a, Ui& u) {
   const int cx = kStickCx, cy = kStickCy, R = kStickR;
   u.disc(cx, cy, R + 8, C_CARD, 96);
   u.circle(cx, cy, R, C_LINE);
-  int tx = cx + (int)((float)a.stickRx / 32767.0f * (R * 0.55f));
-  int ty = cy + (int)((float)a.stickRy / 32767.0f * (R * 0.55f));
+  int bx = a.stickActive ? (int)a.stickAnchorX : cx;
+  int by = a.stickActive ? (int)a.stickAnchorY : cy;
+  int tx = bx + (int)((float)a.stickRx / 32767.0f * (R * 0.55f));
+  int ty = by + (int)((float)a.stickRy / 32767.0f * (R * 0.55f));
   u.disc(tx, ty, 28, C_BG, 160);
   u.disc(tx, ty, 24, C_ACCENT, a.stickActive ? 230 : 140);
   u.circle(tx, ty, 24, C_ACCENT);
@@ -388,17 +393,18 @@ static void drawSettings(App& a, Screen& s) {
   u.text(104, 34, "串流设置", 28, C_TEXT);
   u.text(104, 76, "SUNSHINE · 服务器与画质", 13, C_MUTED);
 
-  const char* labels[7] = {"主机地址", "端口", "分辨率", "帧率", "码率", "音频", "启动应用"};
-  char vals[7][64];
+  const char* labels[8] = {"主机地址", "端口", "分辨率", "帧率", "码率", "音频", "A/B、X/Y 互换", "启动应用"};
+  char vals[8][64];
   std::snprintf(vals[0], sizeof vals[0], "%s", a.cfg.host.c_str());
   std::snprintf(vals[1], sizeof vals[1], "%d", a.cfg.port);
   std::snprintf(vals[2], sizeof vals[2], "%s", resLabel(a.cfg));
   std::snprintf(vals[3], sizeof vals[3], "%d FPS", a.cfg.fps);
   std::snprintf(vals[4], sizeof vals[4], "%d Mbps", a.cfg.bitrateMbps);
   std::snprintf(vals[5], sizeof vals[5], "%s", a.cfg.audio ? "开" : "关");
-  std::snprintf(vals[6], sizeof vals[6], "%s", "Steam 大屏幕");
+  std::snprintf(vals[6], sizeof vals[6], "%s", a.cfg.swapAB ? "开" : "关");
+  std::snprintf(vals[7], sizeof vals[7], "%s", "Steam 大屏幕");
 
-  for (int i = 0; i < 7; ++i) {
+  for (int i = 0; i < 8; ++i) {
     SDL_Rect rc = itemRect(i);
     bool sel_ = (a.focus == i);
     u.roundFill(rc, 10, sel_ ? C_CARD_HI : C_CARD, sel_ ? C_ACCENT : C_LINE);
@@ -407,8 +413,8 @@ static void drawSettings(App& a, Screen& s) {
       u.fill(bar, C_ACCENT);
     }
     u.text(rc.x + 24, rc.y + 12, labels[i], 13, C_MUTED);
-    u.text(rc.x + 24, rc.y + 32, vals[i], 19, i == 6 ? C_MUTED : C_TEXT);
-    const char* hint = (i == 0 || i == 1) ? "编辑" : (i == 6 ? "" : "‹  ›");
+    u.text(rc.x + 24, rc.y + 30, vals[i], 18, i == 7 ? C_MUTED : C_TEXT);
+    const char* hint = (i == 0 || i == 1) ? "编辑" : (i == 7 ? "" : "‹  ›");
     if (hint[0]) u.text(rc.x + rc.w - 24 - u.textW(hint, 15), rc.y + 34, hint, 15, C_DIM);
     if (sel_) u.frame(rc, C_ACCENT, 1);
   }
@@ -809,7 +815,8 @@ static void keypadCommit(App& a) {
   }
   saveConfig(a.cfg);
   input::startKeyboardReader("/dev/input/event5", "/dev/input/event6");
-  input::setEnabled(true);  // 按键始终转发给 PC，不依赖串流状态
+  input::setEnabled(true);
+  input::setSwapAB(a.cfg.swapAB);  // 按键始终转发给 PC，不依赖串流状态
   a.probe.start(a.cfg.host, a.cfg.port);
   a.view = V_SETTINGS;
   a.dirty = true;
@@ -918,7 +925,7 @@ static void hitTest(App& a, int x, int y) {
     return;
   }
   if (a.view == V_SETTINGS) {
-    for (int i = 0; i < 7; ++i) {
+    for (int i = 0; i < 8; ++i) {
       SDL_Rect rc = itemRect(i);
       if (x >= rc.x && x < rc.x + rc.w && y >= rc.y && y < rc.y + rc.h) {
         a.focus = i;
@@ -927,7 +934,11 @@ static void hitTest(App& a, int x, int y) {
           a.editBuf = (i == 0) ? a.cfg.host : std::to_string(a.cfg.port);
           a.keyFocus = 0;
           a.view = (i == 0) ? V_KEYPAD_HOST : V_KEYPAD_PORT;
-        } else if (i != 6) {
+        } else if (i == 6) {
+          a.cfg.swapAB = !a.cfg.swapAB;
+          input::setSwapAB(a.cfg.swapAB);
+          saveConfig(a.cfg);
+        } else if (i != 7) {
           adjust(a, 1);
           saveConfig(a.cfg);
         }
@@ -1154,7 +1165,8 @@ int main(int argc, char** argv) {
   }
 
   input::startKeyboardReader("/dev/input/event5", "/dev/input/event6");
-  input::setEnabled(true);  // 按键始终转发给 PC，不依赖串流状态
+  input::setEnabled(true);
+  input::setSwapAB(a.cfg.swapAB);  // 按键始终转发给 PC，不依赖串流状态
   a.probe.start(a.cfg.host, a.cfg.port);
   std::fprintf(stderr, "[mlrgds] probing %s\n", a.cfg.addr().c_str());
 
@@ -1243,6 +1255,8 @@ int main(int argc, char** argv) {
             float dx = (float)(e.button.x - kStickCx), dy = (float)(e.button.y - kStickCy);
             if (dx * dx + dy * dy <= (kStickR + 16) * (kStickR + 16)) {
               a.stickActive = true;
+              a.stickAnchorX = (float)e.button.x;
+              a.stickAnchorY = (float)e.button.y;
               updateStick(a, e.button.x, e.button.y);
               a.dirty = true;
               break;

@@ -13,6 +13,7 @@ void stopKeyboardReader();
 void controllerButton(int sdlButton, bool down);
 void controllerAxis(int sdlAxis, int value);
 void setRightStick(short rx, short ry);  // 下屏虚拟右摇杆
+void setSwapAB(bool on);  // A/B、X/Y 互换
 void reset();  // 断开流时清空按键/摇杆状态
 
 }  // namespace input

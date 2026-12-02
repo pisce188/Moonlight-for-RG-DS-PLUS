@@ -34,7 +34,10 @@ static std::thread g_dirThr;
 static int g_flags = 0;
 static int g_lt = 0, g_rt = 0;
 static short g_lx = 0, g_ly = 0, g_rx = 0, g_ry = 0;
+static std::atomic<bool> g_swapAB{false};
 static std::mutex g_mu;
+
+void setSwapAB(bool on) { g_swapAB = on; }
 
 void setEnabled(bool on) {
   g_on = on;
@@ -90,10 +93,10 @@ static void sendController();
 // 310 select(+) / 311 start(-) / 312 菜单 / 314 L2 / 315 R2
 static int flagFromBtn(unsigned short code) {
   switch (code) {
-    case BTN_SOUTH: return A_FLAG;        // 304
-    case BTN_EAST:  return B_FLAG;        // 305
-    case BTN_C:     return Y_FLAG;        // 306
-    case BTN_NORTH: return X_FLAG;        // 307
+    case BTN_SOUTH: return g_swapAB ? B_FLAG : A_FLAG;  // 304
+    case BTN_EAST:  return g_swapAB ? A_FLAG : B_FLAG;  // 305
+    case BTN_C:     return g_swapAB ? X_FLAG : Y_FLAG;  // 306
+    case BTN_NORTH: return g_swapAB ? Y_FLAG : X_FLAG;  // 307
     case BTN_WEST:  return LB_FLAG;       // 308 L1
     case BTN_Z:     return RB_FLAG;       // 309 R1
     case BTN_TL:    return PLAY_FLAG;     // 310 select -> "+"
