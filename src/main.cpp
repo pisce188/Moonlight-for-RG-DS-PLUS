@@ -288,11 +288,11 @@ static void updateStick(App& a, int x, int y) {
   short rx = 0, ry = 0;
   if (d > lim * 0.10f) {
     rx = (short)(dx / lim * 32767.0f);
-    ry = (short)(-dy / lim * 32767.0f);
+    ry = (short)(dy / lim * 32767.0f);
   }
   a.stickRx = rx;
-  a.stickRy = ry;
-  input::setRightStick(rx, ry);
+  a.stickRy = ry;                        // 绘制跟手：手指往下，圆点往下
+  input::setRightStick(rx, (short)-ry);  // 发给 PC 时取反（Moonlight 的 Y 轴向上为正）
 }
 
 static void drawStick(App& a, Ui& u) {
