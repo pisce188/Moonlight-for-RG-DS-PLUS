@@ -22,6 +22,7 @@ public:
   void hline(int x, int y, int w, Color c);
   void line(int x1, int y1, int x2, int y2, Color c);
   void circle(int cx, int cy, int rad, Color c);
+  void disc(int cx, int cy, int rad, Color c, int alpha = 255);  // 半透明填充圆
 
 private:
   SDL_Texture* textureFor(const std::string& s, int px, Color c);

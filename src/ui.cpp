@@ -121,3 +121,13 @@ void Ui::roundFill(const SDL_Rect& rc, int radius, Color fillC, Color borderC) {
 void Ui::circle(int cx, int cy, int rad, Color c) {
   fillCircle(r_, cx, cy, rad, c);
 }
+
+void Ui::disc(int cx, int cy, int rad, Color c, int alpha) {
+  SDL_SetRenderDrawBlendMode(r_, SDL_BLENDMODE_BLEND);
+  SDL_SetRenderDrawColor(r_, c.r, c.g, c.b, (Uint8)alpha);
+  for (int dy = -rad; dy <= rad; ++dy) {
+    int dx = (int)std::sqrt((double)(rad * rad - dy * dy));
+    SDL_RenderDrawLine(r_, cx - dx, cy + dy, cx + dx, cy + dy);
+  }
+  SDL_SetRenderDrawBlendMode(r_, SDL_BLENDMODE_NONE);
+}

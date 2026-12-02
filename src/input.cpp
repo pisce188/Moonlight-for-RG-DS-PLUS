@@ -301,6 +301,12 @@ void controllerAxis(int sdlAxis, int value) {
   sendController();
 }
 
+void setRightStick(short rx, short ry) {
+  g_rx = rx;
+  g_ry = ry;
+  sendController();
+}
+
 void reset() {
   std::lock_guard<std::mutex> lk(g_mu);
   g_flags = 0;

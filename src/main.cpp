@@ -74,6 +74,9 @@ struct App {
   std::mutex mu;
   bool paired = false;
 
+  bool stickActive = false;
+  short stickRx = 0, stickRy = 0;
+
   // 性能页采样（1Hz，60 点）
   std::deque<float> fpsHist, brHist;
   Uint32 lastSampleT = 0;
@@ -118,7 +121,9 @@ static void drawSidebar(App& a, Screen& s, int active) {
 // ---------- 设置列表 ----------
 static SDL_Rect itemRect(int i) { return SDL_Rect{104, 140 + i * 68, 872, 64}; }
 static const SDL_Rect kBtnStart{104, 628, 560, 56};
-static const SDL_Rect kBtnStop{104, 640, 872, 60};
+static const SDL_Rect kBtnStop{104, 640, 300, 60};
+// 虚拟右摇杆：串流中显示在下屏右下角，触摸拖动映射到 RX/RY
+static const int kStickCx = 908, kStickCy = 600, kStickR = 86;
 static const SDL_Rect kAppsBack{824, 22, 176, 46};
 static const SDL_Rect kAppsLaunch{104, 640, 872, 60};
 static const SDL_Rect kModalBox{212, 190, 600, 330};
@@ -271,6 +276,32 @@ static void drawPairing(App& a, Screen& s) {
   u.text(104, 744, "触摸下方按钮 · 返回设置可随时退出配对", 12, C_DIM);
 }
 
+// ---------- 虚拟右摇杆 ----------
+static void updateStick(App& a, int x, int y) {
+  float dx = (float)(x - kStickCx), dy = (float)(y - kStickCy);
+  float d = std::sqrt(dx * dx + dy * dy);
+  const float lim = kStickR * 0.86f;
+  if (d > lim) { dx *= lim / d; dy *= lim / d; d = lim; }
+  short rx = 0, ry = 0;
+  if (d > lim * 0.10f) {
+    rx = (short)(dx / lim * 32767.0f);
+    ry = (short)(dy / lim * 32767.0f);
+  }
+  a.stickRx = rx;
+  a.stickRy = ry;
+  input::setRightStick(rx, ry);
+}
+
+static void drawStick(App& a, Ui& u) {
+  const int cx = kStickCx, cy = kStickCy, R = kStickR;
+  u.disc(cx, cy, R + 8, C_CARD, 96);
+  u.circle(cx, cy, R, C_LINE);
+  int tx = cx + (int)((float)a.stickRx / 32767.0f * (R * 0.55f));
+  int ty = cy + (int)((float)a.stickRy / 32767.0f * (R * 0.55f));
+  u.disc(tx, ty, 26, C_ACCENT, a.stickActive ? 220 : 120);
+  u.text(cx - 30, cy + R + 8, "右摇杆", 12, C_DIM);
+}
+
 // ---------- 应用列表 ----------
 static void drawApps(App& a, Screen& s) {
   Ui& u = s.ui;
@@ -310,6 +341,7 @@ static void drawApps(App& a, Screen& s) {
   if (gs::streamState() == 2) {
     u.roundFill(kBtnStop, 12, C_CARD_HI, C_ACCENT);
     u.textCentered(kBtnStop, "断开串流", 20, C_TEXT);
+    drawStick(a, u);
   } else {
     bool has = !a.appList.empty();
     std::string label = "启动";
@@ -1185,7 +1217,32 @@ int main(int argc, char** argv) {
         case SDL_MOUSEBUTTONDOWN: {
           fprintf(stderr, "[mlrgds] mouse down x=%d y=%d win=%u\n",
                   e.button.x, e.button.y, (unsigned)e.button.windowID);
+          if (a.bot.ok && a.bot.win && gs::streamState() == 2) {
+            float dx = (float)(e.button.x - kStickCx), dy = (float)(e.button.y - kStickCy);
+            if (dx * dx + dy * dy <= (kStickR + 16) * (kStickR + 16)) {
+              a.stickActive = true;
+              updateStick(a, e.button.x, e.button.y);
+              a.dirty = true;
+              break;
+            }
+          }
           if (a.bot.ok && a.bot.win) hitTest(a, e.button.x, e.button.y);
+          break;
+        }
+        case SDL_MOUSEMOTION: {
+          if (a.stickActive) {
+            updateStick(a, e.motion.x, e.motion.y);
+            a.dirty = true;
+          }
+          break;
+        }
+        case SDL_MOUSEBUTTONUP: {
+          if (a.stickActive) {
+            a.stickActive = false;
+            a.stickRx = a.stickRy = 0;
+            input::setRightStick(0, 0);
+            a.dirty = true;
+          }
           break;
         }
         default:
@@ -1214,7 +1271,15 @@ int main(int argc, char** argv) {
       }
       if (a.volOsdUntil && SDL_GetTicks() < a.volOsdUntil) a.dirty = true;
     }
-    if (ss != a.lastStream) { a.lastStream = ss; a.dirty = true; }
+    if (ss != a.lastStream) {
+      if (ss != 2 && a.stickActive) {
+        a.stickActive = false;
+        a.stickRx = a.stickRy = 0;
+        input::setRightStick(0, 0);
+      }
+      a.lastStream = ss;
+      a.dirty = true;
+    }
     if (SDL_GetTicks() >= a.toastUntil && !a.toast.empty()) { a.toast.clear(); a.dirty = true; }
 
     if (a.dirty) {
